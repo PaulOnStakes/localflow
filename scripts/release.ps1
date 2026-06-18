@@ -11,7 +11,9 @@ param(
     [string]$Version = "v1.0.0"
 )
 
-$ErrorActionPreference = "Stop"
+# NOTE: keep this as "Continue" - git prints normal status to stderr, and
+# "Stop" would treat that as a fatal error. We check exit codes ourselves.
+$ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
@@ -20,17 +22,19 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-# Commit and push anything outstanding.
+# Commit anything outstanding (a "nothing to commit" exit is fine).
 git add -A
-git diff --cached --quiet
-if ($LASTEXITCODE -ne 0) {
-    git commit -m "Release $Version" | Out-Null
-}
-git push 2>$null
+git commit -m "Release $Version" | Out-Null
 
-# Create and push the tag (skip if it already exists).
-$exists = git tag --list $Version
-if (-not $exists) {
+# Push the branch.
+git push
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "git push failed - is the repo created and remote set? Run scripts\publish_to_github.ps1 first." -ForegroundColor Red
+    exit 1
+}
+
+# Create the tag if it does not already exist, then push it.
+if (-not (git tag --list $Version)) {
     git tag -a $Version -m "LocalFlow $Version"
 }
 git push origin $Version
@@ -42,8 +46,12 @@ if (Get-Command gh -ErrorAction SilentlyContinue) {
     } else {
         gh release create $Version --title "LocalFlow $Version" --generate-notes
     }
-    Write-Host ""
-    Write-Host "Release published! View it with:  gh release view $Version --web" -ForegroundColor Green
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host ""
+        Write-Host "Release published! View it with:  gh release view $Version --web" -ForegroundColor Green
+    } else {
+        Write-Host "gh release create failed (the tag was still pushed; you can publish from the website)." -ForegroundColor Yellow
+    }
 }
 else {
     Write-Host ""
