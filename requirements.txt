@@ -1,0 +1,10 @@
+# Core audio + orchestration (always needed)
+sounddevice>=0.4.6      # microphone capture
+numpy>=1.24             # audio buffers + voice-activity detection
+scipy>=1.10             # high-quality resampling (native mic rate -> 16 kHz)
+requests>=2.31          # talk to the whisper.cpp Vulkan server
+pynput>=1.7.6           # global hotkey + typing into the active window
+
+# CPU fallback engine (optional, but lets you run before the
+# Vulkan server is set up). Remove if you only use the GPU server.
+faster-whisper>=1.0.0

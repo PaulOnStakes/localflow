@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# LocalFlow runtime artifacts
+localflow.log
+
+# Downloaded models and binaries (large; users fetch these via scripts)
+models/
+whispercpp/
+*.bin
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
